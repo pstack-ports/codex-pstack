@@ -4,12 +4,12 @@ This guide explains how the source pstack package is adapted for Codex and how t
 
 ## Current baseline
 
-The current port is based on the `pstack` directory in [cursor/plugins](https://github.com/cursor/plugins/tree/0b46ec399d55f2829e88822998f53b84944837d3/pstack).
+The current port is based on the `pstack` directory in [cursor/plugins](https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack).
 
 | Field | Value |
 | --- | --- |
-| Source revision | `0b46ec399d55f2829e88822998f53b84944837d3` |
-| Source version | `0.15.46` |
+| Source revision | `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb` |
+| Source version | `0.15.51` |
 | Primary source author | Lauren Tan |
 | Additional bundled skills | `deslop`, `control-cli`, and `control-ui` |
 | Target host | Codex |
@@ -128,6 +128,13 @@ cd .agents/skills/poteto-mode/scripts
 bun install --frozen-lockfile
 bun test
 bun run typecheck
+```
+
+Run the statechart tests from `.agents/skills/statechart/scripts/` with a supported Node version. Set `TLA2TOOLS` to the TLC jar and `LEAN_SYSROOT` to the Lean 4.34.1 installation directory to include the live checks. On macOS, use a physical temporary directory so the relative symlink test resolves the launcher.
+
+```sh
+npm install --no-package-lock
+TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)" npm test
 ```
 
 Check the installed package through the same path used by CI. The workflow in `.github/workflows/plugin-install.yml` installs the current Codex CLI, adds this repository as a marketplace, installs the plugin, verifies required skills, and compares every file under `.agents/` with the installed copy.

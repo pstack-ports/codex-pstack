@@ -120,10 +120,12 @@ The skill also records which code each check covers and the commit where the che
 A counterexample in model terms convinces you. The PM or designer who owns the behavior needs to see it in their terms. Run:
 
 ```text
-/statechart what the user sees when they edit a note offline
+$pstack:statechart what the user sees when they edit a note offline
 ```
 
-[`/statechart`](../../.agents/skills/statechart/SKILL.md) draws a Mermaid statechart of what the user sees, generated from a TLA+ model, so the picture and the checked model can't drift apart. The reader's rules ("you never see Synced while you're offline") become invariants. The chart marks each state that breaks a rule, and the report gives the shortest path to it in the reader's words. Before the hand-off, the agent reproduces each bug path in the real code, so a modeling error doesn't reach the reader as a bug.
+[`$pstack:statechart`](../../.agents/skills/statechart/SKILL.md) draws a Mermaid statechart of what the user sees, generated from a TLA+ model, so the picture and the checked model can't drift apart. The reader's rules ("you never see Synced while you're offline") become invariants. The chart marks each state that breaks a rule, and the report gives the shortest path to it in the reader's words. Before the hand-off, the agent reproduces each bug path in the real code, so a modeling error doesn't reach the reader as a bug.
+
+For a Lean 4 proof, the same skill draws a lemma dependency graph and a proof tree. It flags unproven gaps, failing steps, native code, and custom axioms. The proof must use Lean `v4.34.1`.
 
 ## Open the PR
 
