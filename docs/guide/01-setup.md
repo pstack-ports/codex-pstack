@@ -17,7 +17,11 @@ Start a new Codex session in the project where you want to use pstack. The insta
 
 Every unconfigured role inherits the parent model and reasoning effort. If your chat already uses GPT-6.3 Astra with `persistent`, you can skip setup. For a configured role, use `inherit-parent` or `auto` to follow both settings as they change. Specifying only a model leaves the effort up to Codex.
 
-To override a role, run [`$pstack:setup-pstack`](../../.agents/skills/setup-pstack/SKILL.md). It detects the models available in your session, asks for a reasoning budget, and shows each role. It saves your choices in `.agents/pstack-models.md` in the active project, or `~/.agents/pstack-models.md` if you ask for personal settings.
+To override a role, run [`$pstack:setup-pstack`](../../.agents/skills/setup-pstack/SKILL.md). It detects the models available in your session, asks for a reasoning budget, and shows each role. It saves your choices in `.codex/pstack-models.md` at the project root.
+
+For personal settings, ask setup to save your choices globally. The file lives at `~/.codex/pstack-models.md` by default, or `$CODEX_HOME/pstack-models.md` if you set `CODEX_HOME`. Pstack reads the personal file only when the project file is absent.
+
+If you previously saved `pstack-models.md` under `.agents`, move it to the corresponding location above or rerun setup. Pstack no longer reads the old location.
 
 If your session offers `persistent` for GPT-6.3 Astra, you can request it for a specific role or panel seat. This example sets it for feature and refactoring work.
 

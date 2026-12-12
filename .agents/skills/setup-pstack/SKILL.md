@@ -7,7 +7,7 @@ Before following this workflow, read the [Codex adapter](../poteto-mode/referenc
 
 # Setup pstack
 
-Write `.agents/pstack-models.md` in the active project. Use `~/.agents/pstack-models.md` only when the user asks for personal settings. Project settings take precedence. Every pstack skill explicitly reads this configuration through the adapter; it is not an automatically applied Codex rule.
+By default, write `.codex/pstack-models.md` at the active project root. Use `$CODEX_HOME/pstack-models.md` (default `~/.codex/pstack-models.md`) only when the user asks for personal settings. Create the parent directory if needed. Project settings take precedence.
 
 ## 1. Detect available choices and load current state
 

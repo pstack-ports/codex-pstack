@@ -143,6 +143,7 @@ Before opening the sync for review, also check the following.
 
 - Every skill has a readable `SKILL.md` and any required `agents/openai.yaml`.
 - Every relative skill link resolves from its owning directory.
+- Setup and all model readers follow the [Codex adapter's settings paths](.agents/skills/poteto-mode/references/codex.md#models-and-reasoning). Check that project settings take precedence and that skills ignore model settings under `.agents`.
 - Setup and delegation respect per-model reasoning levels. Check that `large` preserves `gpt-6.3-astra persistent` when the session supports it and that inherited roles omit both overrides.
 - Every script reference points to the installed plugin root or the owning skill.
 - No excluded automation files were imported.
