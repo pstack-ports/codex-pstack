@@ -15,19 +15,21 @@ Start a new Codex session in the project where you want to use pstack. The insta
 
 ## Pick your models
 
-Run:
+Every unconfigured role inherits the parent model and reasoning effort. If your chat already uses GPT-6.3 Astra with `persistent`, you can skip setup. For a configured role, use `inherit-parent` or `auto` to follow both settings as they change. Specifying only a model leaves the effort up to Codex.
+
+To override a role, run [`$pstack:setup-pstack`](../../.agents/skills/setup-pstack/SKILL.md). It detects the models available in your session, asks for a reasoning budget, and shows each role. It saves your choices in `.agents/pstack-models.md` in the active project, or `~/.agents/pstack-models.md` if you ask for personal settings.
+
+If your session offers `persistent` for GPT-6.3 Astra, you can request it for a specific role or panel seat. This example sets it for feature and refactoring work.
 
 ```text
-/setup-pstack
+feature, refactoring: gpt-6.3-astra persistent
 ```
 
-[`/setup-pstack`](../../.agents/skills/setup-pstack/SKILL.md) detects the models you have access to, asks for a reasoning budget, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes `.agents/pstack-models.md` in the active project, or `~/.agents/pstack-models.md` when you ask for personal settings, a small rule every pstack skill reads.
+The `large` budget keeps explicit efforts. It never raises a role to `persistent` on its own. The `medium` budget lowers each explicit effort by one supported level and `small` lowers it by two. With GPT-6.3 Astra's full set of levels, `persistent` becomes `ultra` or `max`, respectively.
 
-Every unconfigured role inherits the parent model and reasoning. `large` keeps explicit reasoning levels, while `medium` lowers each explicit role one level and `small` lowers them two. No role runs above `xhigh`, and `medium` and `small` spend fewer tokens.
+To restore inheritance, delete the role's line or set it to `inherit-parent`. Rerunning `$pstack:setup-pstack` replaces recognized old defaults, tells you which ones changed, and keeps your other choices.
 
-You only override what you care about. A role with no line in the rule keeps the skill's default. To restore a default, delete that role's line. A rerun of `/setup-pstack` keeps any role whose model differs from the default. When a default changes, a rule written before the change still pins the old default until you run `/setup-pstack` again. That run replaces the old defaults it recognizes, tells you which, and keeps your other choices. To drop a pin it does not recognize, delete that role's line or the file first.
-
-You might be wondering what happens if you use Auto. Set a role to `inherit-parent` or `auto` and pstack omits the subagent `model` field, so the subagent inherits your parent chat model. Both values mean the same thing, and neither is a model slug. For a panel role the value is a list, and one subagent runs per entry, so the list length sets the panel size. Setup also configures `swarm workers`, the default model for every `/swarm` worker unless a race names a model for each arm.
+For a panel role the value is a list, and one subagent runs per entry, so the list length sets the panel size. Setup also configures `swarm workers`, the default model for every `/swarm` worker unless a race names a model for each arm.
 
 ## Accept the verification offers, or don't
 
