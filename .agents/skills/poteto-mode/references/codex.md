@@ -45,7 +45,17 @@ At task start read `.agents/pstack-models.md` in the active project when present
 
 The embedded upstream Claude, Grok, Composer, effort-suffixed slugs, and family-specific fallback rules are historical defaults. In Codex, **every unconfigured role inherits the parent model and reasoning effort**. A panel with no configuration retains its upstream seat count, with one fresh parent-model worker per seat. Describe this as independent perspectives on the same model, not multiple model families.
 
-`inherit-parent` and `auto` omit model and reasoning overrides. A real configured value is `<model>` or `<model> <reasoning_effort>`; confirm both against the session's available choices. Keep model and reasoning in separate supported tool fields. Do not append an effort or `-fast` suffix to a model ID. For a collaboration tool that requires `fork_turns: "none"` for overrides, use it and supply a complete brief. Preserve full parent context when inheriting if useful. Use a speed/service-tier option only when actually supported and authorized.
+Resolve each role or panel seat independently. Check the session's model list (`list_agent_models` when available) or subagent tool schema for the efforts supported by each model.
+
+| Configured value | Codex overrides |
+| --- | --- |
+| `inherit-parent` or `auto` | Omit both fields to inherit the parent model and effort, including `persistent`. |
+| `<model>` | Pass only `model`. Codex determines the effort. |
+| `<model> <reasoning_effort>` | Validate the pair and pass `model` and `reasoning_effort` separately. |
+
+For GPT-6.3 Astra, `gpt-6.3-astra persistent` maps to `model: "gpt-6.3-astra"` and `reasoning_effort: "persistent"` only when the session advertises that pair. Preserve the configured effort for that role or panel seat. Never select `persistent` automatically based on task difficulty or budget.
+
+Do not append an effort or `-fast` suffix to a model ID. For a collaboration tool that requires `fork_turns: "none"` for overrides, use it and supply a complete brief. Preserve full parent context when inheriting if useful. Use a speed/service-tier option only when actually supported and authorized.
 
 If a configured override cannot be expressed or is rejected, inherit the parent and disclose the fallback once. Never try guessed model IDs or another provider's default. Use different model families only when multiple validated models are available. `$pstack:setup-pstack` configures the same role labels the upstream workflows use.
 
