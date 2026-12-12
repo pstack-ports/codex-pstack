@@ -86,7 +86,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Use `subagent_type: "poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
 
-**Defaults for every `Task` call.** Use `run_in_background: true`, agent mode (readonly strips MCP), and file pointers. Follow the [Codex model and reasoning rules](references/codex.md#models-and-reasoning) for every role, including Project workers and routed skills (`arena`, `swarm`, `interrogate`). Read `.agents/pstack-models.md` in the project if present, otherwise `~/.agents/pstack-models.md`. Missing roles, `inherit-parent`, and `auto` inherit both the parent model and effort.
+**Defaults for every `Task` call.** Use `run_in_background: true`, agent mode (readonly strips MCP), and file pointers. Follow the [Codex model and reasoning rules](references/codex.md#models-and-reasoning) for every role, including Project workers and routed skills (`arena`, `swarm`, `interrogate`). Missing roles, `inherit-parent`, and `auto` inherit both the parent model and effort.
 
 Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If an existing file lacks `# defaults: 3`, keep honoring its lines and tell the user once per session to rerun `/setup-pstack`.
 

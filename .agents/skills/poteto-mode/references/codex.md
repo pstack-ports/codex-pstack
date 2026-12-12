@@ -41,7 +41,12 @@ Never silently manufacture an independent review. When subagents are unavailable
 
 ## Models and reasoning
 
-At task start read `.agents/pstack-models.md` in the active project when present, otherwise `~/.agents/pstack-models.md`. This file is explicitly read by pstack; Codex does not automatically load it as a rule. Do not write model choices into `AGENTS.md` or change the host's global model settings.
+At task start, read only the first model settings file that exists in this order.
+
+1. Project settings in `.codex/pstack-models.md` at the active project root.
+2. Personal settings in `$CODEX_HOME/pstack-models.md`, which defaults to `~/.codex/pstack-models.md`.
+
+Pstack reads this file explicitly. Codex does not automatically load it as a rule. Do not write model choices into `AGENTS.md` or change the host's global model settings.
 
 The embedded upstream Claude, Grok, Composer, effort-suffixed slugs, and family-specific fallback rules are historical defaults. In Codex, **every unconfigured role inherits the parent model and reasoning effort**. A panel with no configuration retains its upstream seat count, with one fresh parent-model worker per seat. Describe this as independent perspectives on the same model, not multiple model families.
 
