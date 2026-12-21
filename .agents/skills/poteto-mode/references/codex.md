@@ -14,6 +14,20 @@ Apply the same mapping to shell commands and generated plans. Replace `pstack/sk
 
 ## Durable state and recovery
 
+### Active poteto-mode task
+
+Only the chat running an explicitly requested poteto-mode task manages its checkpoint. Delegates and standalone skills skip this section. As soon as you choose a playbook, before its first step, run the following with the actual absolute plugin root and short, shell-quoted values. Use the playbook filename without `.md`, or `figure-it-out` for that route.
+
+```sh
+python3 -I "<plugin-root>/hooks/poteto.py" save investigation 'Trace the retry path' 'Check the first caller'
+```
+
+Repeat `save` with the original goal and next step when the phase or playbook changes and before waiting for a follow-up on unfinished work. Omit secrets. The helper uses the current Codex thread ID and prints the checkpoint path in the private temporary directory. Never supply another thread's ID. On completion, cancellation, or leaving the mode, run `python3 -I "<plugin-root>/hooks/poteto.py" clear`. An unfinished task waiting for input stays active.
+
+After compaction the trusted SessionStart hook supplies fresh copies of this adapter, the skill and the selected playbook. Resume at the saved step, accounting for newer directions. If checkpoints are unavailable, respect the sandbox, continue the task and disclose that automatic recovery is unavailable.
+
+### Project state
+
 Where upstream says the agent's store or the Project store, use `${CODEX_HOME:-~/.codex}/pstack/<workspace-key>/`. The Project tracker is `notes.md` in that same directory. Derive a stable workspace key from the primary Git worktree's directory name plus the first 12 hex characters of the SHA-256 of its canonical absolute path encoded as UTF-8, so linked worktrees share state and unrelated repositories do not collide. Outside Git, use the canonical workspace path. Record the resolved absolute directory in the plan and every delegate brief. Plans go under its `docs/`. Keep this state outside the plugin cache and the target repository.
 
 Replace Cursor dashboard checks with the native read-only agent status/list operation when available, plus the ledger, worktrees, and forge evidence. Never resume an idle worker just to probe it. A local worktree persists files, not a running worker. After a host restart, inspect saved agent IDs through the supported host tools; reattach only when the host confirms the worker still exists. Otherwise recover the saved brief, branch, head SHA, and receipts and spawn a replacement. Do not assume cloud workers survived or promise unattended execution without a documented runner. Respect the session's concurrency and nesting limits instead of upstream fleet sizes.
