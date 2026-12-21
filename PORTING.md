@@ -27,6 +27,7 @@ The port keeps the workflow content, orchestration logic, pull-request watcher, 
 | Skill invocation metadata | `.agents/skills/<skill-name>/agents/openai.yaml` when the skill needs it |
 | Delegated role briefs | `agents/*.md` |
 | Shared host adapter | `.agents/skills/poteto-mode/references/codex.md` |
+| Codex compaction recovery | `hooks/hooks.json`, `hooks/poteto.py` and `tests/test_compaction.py` |
 | User-facing documentation | `README.md` and `docs/` |
 | Skill-owned scripts and tests | The `scripts/` directory inside the owning skill |
 | Durable run state | `${CODEX_HOME:-~/.codex}/pstack/<workspace-key>/` |
@@ -100,6 +101,10 @@ Use this sequence for each later source revision.
 
 ## Local exceptions
 
+### Compaction recovery
+
+Retain the plugin's `SessionStart` hook and the adapter's checkpoint instructions across imports. The hook reads the installed skill, adapter and playbook on each compaction. Keep private task text in the per-thread file under `${TMPDIR:-/tmp}/pstack-<uid>/`, outside the hook's developer context. The installation workflow runs the recovery tests against the installed plugin.
+
 ### Worktree audit path handling
 
 `.agents/skills/poteto-mode/scripts/worktree-audit.sh` carries a local fix over the pinned source. It reads `git worktree list --porcelain -z` and passes complete paths to Git, so a worktree directory containing spaces is handled as one path. Keep this patch until the source script has the same behavior. When that happens, take the source version, remove the local patch, and delete this exception.
@@ -118,7 +123,8 @@ Run the checks from the repository root after every port or sync.
 
 ```sh
 git diff --check
-jq empty .codex-plugin/plugin.json .agents/plugins/marketplace.json
+jq empty .codex-plugin/plugin.json .agents/plugins/marketplace.json hooks/hooks.json
+python3 tests/test_compaction.py
 ```
 
 Run the bundled TypeScript tests and typecheck from the owning script directory.
