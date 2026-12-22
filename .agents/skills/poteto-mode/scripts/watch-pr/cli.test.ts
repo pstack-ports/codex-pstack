@@ -5,8 +5,6 @@ import { renderJson, renderPretty } from "./render.ts";
 import type { GitHubReader, WatcherVerdict } from "./types.ts";
 import { parsePrNumber } from "./types.ts";
 
-const silentIo = { stdout: () => {}, stderr: () => {} };
-
 function testRuntime(reader: GitHubReader): {
   readonly runtime: CliRuntime;
   readonly stdout: string[];
@@ -34,7 +32,7 @@ function testRuntime(reader: GitHubReader): {
 
 describe("parseArgs", () => {
   it("uses the specified defaults", () => {
-    expect(parseArgs([], silentIo)).toMatchObject({
+    expect(parseArgs([])).toMatchObject({
       owner: null,
       repo: null,
       pr: null,
@@ -53,24 +51,22 @@ describe("parseArgs", () => {
   });
 
   it("parses a frozen queued stack bottom-to-top", () => {
-    const parsed = parseArgs(
-      [
-        "--queued-stack",
-        "--stack-prs",
-        "#10, 11,#12",
-        "--interval",
-        "2.5",
-        "--sweep-interval",
-        "30",
-        "--timeout",
-        "0",
-        "--max-query-errors",
-        "3",
-        "--allow-draft",
-        "--pretty",
-      ],
-      silentIo
-    );
+    const parsed = parseArgs([
+      "--queued-stack",
+      "--stack-prs",
+      "#10, 11,#12",
+      "--interval",
+      "2.5",
+      "--sweep-interval",
+      "30",
+      "--timeout",
+      "0",
+      "--max-query-errors",
+      "3",
+      "--allow-draft",
+      "--pretty",
+    ]);
+    if (!parsed) throw new Error("expected parsed options");
     expect(parsed.mode).toBe("queued-stack");
     expect(parsed.stackPrs.map(Number)).toEqual([10, 11, 12]);
     expect(parsed.polling).toEqual({
@@ -86,6 +82,12 @@ describe("parseArgs", () => {
   it("rejects every invalid mode and numeric shape as usage", async () => {
     const invalid = [
       ["--unknown"],
+      ["unexpected"],
+      ["--repo"],
+      ["--pr", "0"],
+      ["--interval=NaN"],
+      ["--timeout=-1"],
+      ["--queued-stack", "--stack-prs", "1,"],
       ["--interval", "0"],
       ["--sweep-interval", "-1"],
       ["--timeout", "-1"],

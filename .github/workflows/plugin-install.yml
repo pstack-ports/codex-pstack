@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - uses: oven-sh/setup-bun@v2
       - name: Resolve Codex CLI version
         id: codex-version
         run: |
@@ -69,6 +70,16 @@ jobs:
               skills = {p.parent.name for p in skill_root.glob("*/SKILL.md")}
               required = {"poteto-mode", "setup-pstack", "deslop", "control-cli", "control-ui"}
               assert required <= skills, f"Missing skills: {required - skills}"
+              # Codex validates the plugin tree before running compaction hooks.
+              watcher = skill_root / "poteto-mode/scripts/watch-pr/watch-pr"
+              before = set(installed.rglob("*"))
+              result = subprocess.run(
+                  [watcher, "--help"], cwd=home, env=env, check=True,
+                  capture_output=True, text=True, timeout=30,
+              )
+              assert "Usage: watch-pr" in result.stdout
+              changed = before ^ set(installed.rglob("*"))
+              assert not changed, f"watch-pr changed the plugin tree: {list(changed)[:5]}"
               for source in (root / ".agents").rglob("*"):
                   if source.is_file():
                       target = installed / source.relative_to(root)
@@ -78,3 +89,9 @@ jobs:
                   [sys.executable, "tests/test_compaction.py"],
                   env=dict(env, PSTACK_ROOT=str(installed)), check=True, timeout=60,
               )
+      - name: Test the watcher in the checkout
+        working-directory: .agents/skills/poteto-mode/scripts
+        run: |
+          bun install --frozen-lockfile
+          bun test
+          bun run typecheck
