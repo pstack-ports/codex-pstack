@@ -1,10 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import {
-  Command,
-  CommanderError,
-  InvalidArgumentError,
-  Option,
-} from "commander";
+import { parseArgs as parseFlags } from "node:util";
 import {
   GhGitHubReader,
   WatcherQueryError,
@@ -31,125 +26,99 @@ export interface CliOptions {
   readonly pretty: boolean;
   readonly polling: T.PollingOptions;
 }
-function positiveNumber(value: string): number {
+
+// Use only built-ins at runtime. Installing packages here changes the Codex plugin.
+const help = `Usage: watch-pr [options]
+
+Watch one pull request, a connected stack, or an immutable queued stack.
+JSON (NDJSON while polling) is the default; --pretty renders human text.
+
+Options:
+  --owner <owner>             GitHub repository owner
+  --repo <repo>               GitHub repository name
+  --pr <number>               pull request number
+  --stack                     watch the connected open stack
+  --queued-stack              watch the captured stack until all PRs merge
+  --stack-prs <n,...>         frozen bottom-to-top queue (queued mode only)
+  --interval <seconds>        poll interval (default: 60)
+  --sweep-interval <seconds>  whole-stack sweep interval (default: 300)
+  --timeout <seconds>         deadline in seconds, 0 disables it (default: 0)
+  --max-query-errors <count>  consecutive query-error budget (default: 5)
+  --status-only               print one status table and exit 0
+  --allow-draft               do not treat a draft as a merge gate
+  --pretty                    render human text instead of JSON
+  -h, --help                  display help for command
+`;
+
+function seconds(option: string, value: string, allowZero = false): number {
   const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0)
-    throw new InvalidArgumentError("must be greater than zero");
+  if (!Number.isFinite(parsed) || (allowZero ? parsed < 0 : parsed <= 0))
+    throw new Error(
+      `option '${option} <seconds>' argument '${value}' is invalid`
+    );
   return parsed;
 }
-function nonNegativeNumber(value: string): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 0)
-    throw new InvalidArgumentError("must be zero or greater");
-  return parsed;
-}
-function positiveInteger(value: string): number {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0)
-    throw new InvalidArgumentError("must be a positive integer");
-  return parsed;
-}
+
 function prNumber(value: string): T.PrNumber {
-  try {
-    return parsePrNumber(Number(value.replace(/^#/, "")));
-  } catch {
-    throw new InvalidArgumentError("must be a positive integer");
-  }
+  return parsePrNumber(Number(value.replace(/^#/, "")));
 }
-function stackPrList(value: string): T.NonEmpty<T.PrNumber> {
-  const numbers = value.split(",").map((part) => prNumber(part.trim()));
-  if (new Set(numbers).size !== numbers.length)
-    throw new InvalidArgumentError("contains a duplicate PR");
-  const parsed = nonEmpty(numbers);
-  if (parsed === null) throw new InvalidArgumentError("cannot be empty");
-  return parsed;
-}
-interface RawOptions {
-  readonly owner?: string;
-  readonly repo?: string;
-  readonly pr?: T.PrNumber;
-  readonly stack: boolean;
-  readonly queuedStack: boolean;
-  readonly stackPrs?: T.NonEmpty<T.PrNumber>;
-  readonly interval: number;
-  readonly sweepInterval: number;
-  readonly timeout: number;
-  readonly maxQueryErrors: number;
-  readonly statusOnly: boolean;
-  readonly allowDraft: boolean;
-  readonly pretty: boolean;
-}
-export function parseArgs(
-  argv: readonly string[],
-  io: Pick<CliRuntime, "stdout" | "stderr">
-): CliOptions {
-  const program = new Command("watch-pr")
-    .description(
-      "Watch one pull request, a connected stack, or an immutable queued stack.\nJSON (NDJSON while polling) is the default; --pretty renders human text."
-    )
-    .configureOutput({ writeOut: io.stdout, writeErr: io.stderr })
-    .exitOverride()
-    .option("--owner <owner>", "GitHub repository owner")
-    .option("--repo <repo>", "GitHub repository name")
-    .option("--pr <number>", "pull request number", prNumber)
-    .addOption(
-      new Option("--stack", "watch the connected open stack")
-        .default(false)
-        .conflicts("queuedStack")
-    )
-    .option(
-      "--queued-stack",
-      "watch the captured stack until all PRs merge",
-      false
-    )
-    .option(
-      "--stack-prs <n,...>",
-      "frozen bottom-to-top queue (queued mode only)",
-      stackPrList
-    )
-    .option("--interval <seconds>", "poll interval", positiveNumber, 60)
-    .option(
-      "--sweep-interval <seconds>",
-      "whole-stack sweep interval",
-      positiveNumber,
-      300
-    )
-    .option(
-      "--timeout <seconds>",
-      "deadline; 0 disables it",
-      nonNegativeNumber,
-      0
-    )
-    .option(
-      "--max-query-errors <count>",
-      "consecutive query-error budget",
-      positiveInteger,
-      5
-    )
-    .option("--status-only", "print one status table and exit 0", false)
-    .option("--allow-draft", "do not treat a draft as a merge gate", false)
-    .option("--pretty", "render human text instead of JSON", false);
-  program.parse(argv, { from: "user" });
-  const raw = program.opts<RawOptions>();
-  if (raw.stackPrs !== undefined && !raw.queuedStack)
-    program.error("error: --stack-prs requires --queued-stack");
+
+export function parseArgs(argv: readonly string[]): CliOptions | null {
+  const { values } = parseFlags({
+    args: [...argv],
+    options: {
+      help: { type: "boolean", short: "h" },
+      owner: { type: "string" },
+      repo: { type: "string" },
+      pr: { type: "string" },
+      stack: { type: "boolean" },
+      "queued-stack": { type: "boolean" },
+      "stack-prs": { type: "string" },
+      interval: { type: "string", default: "60" },
+      "sweep-interval": { type: "string", default: "300" },
+      timeout: { type: "string", default: "0" },
+      "max-query-errors": { type: "string", default: "5" },
+      "status-only": { type: "boolean" },
+      "allow-draft": { type: "boolean" },
+      pretty: { type: "boolean" },
+    },
+  });
+  if (values.help) return null;
+  if (values.stack && values["queued-stack"])
+    throw new Error("--stack cannot be used with --queued-stack");
+  if (values["stack-prs"] !== undefined && !values["queued-stack"])
+    throw new Error("--stack-prs requires --queued-stack");
+
+  const stackPrs =
+    values["stack-prs"]?.split(",").map((part) => prNumber(part.trim())) ?? [];
+  if (new Set(stackPrs).size !== stackPrs.length)
+    throw new Error("--stack-prs contains a duplicate PR");
+  const maxQueryErrors = Number(values["max-query-errors"]);
+  if (!Number.isInteger(maxQueryErrors) || maxQueryErrors <= 0)
+    throw new Error("--max-query-errors must be a positive integer");
+
   return {
-    owner: raw.owner ?? null,
-    repo: raw.repo ?? null,
-    pr: raw.pr ?? null,
-    mode: raw.queuedStack ? "queued-stack" : raw.stack ? "stack" : "single",
-    stackPrs: raw.stackPrs ?? [],
-    statusOnly: raw.statusOnly,
-    pretty: raw.pretty,
+    owner: values.owner ?? null,
+    repo: values.repo ?? null,
+    pr: values.pr === undefined ? null : prNumber(values.pr),
+    mode: values["queued-stack"]
+      ? "queued-stack"
+      : values.stack
+        ? "stack"
+        : "single",
+    stackPrs,
+    statusOnly: values["status-only"] ?? false,
+    pretty: values.pretty ?? false,
     polling: {
-      interval: raw.interval,
-      sweepInterval: raw.sweepInterval,
-      timeout: raw.timeout,
-      maxQueryErrors: raw.maxQueryErrors,
-      allowDraft: raw.allowDraft,
+      interval: seconds("--interval", values.interval),
+      sweepInterval: seconds("--sweep-interval", values["sweep-interval"]),
+      timeout: seconds("--timeout", values.timeout, true),
+      maxQueryErrors,
+      allowDraft: values["allow-draft"] ?? false,
     },
   };
 }
+
 export interface CliRuntime {
   readonly reader: T.GitHubReader;
   readonly clock: WatchClock;
@@ -174,12 +143,17 @@ export async function main(
   argv: readonly string[],
   runtime: CliRuntime = realRuntime()
 ): Promise<number> {
-  let options: CliOptions;
+  let options: CliOptions | null;
   try {
-    options = parseArgs(argv, runtime);
+    options = parseArgs(argv);
   } catch (error) {
-    if (!(error instanceof CommanderError)) throw error;
-    return error.exitCode === 0 ? 0 : 64;
+    if (!(error instanceof Error)) throw error;
+    runtime.stderr(`error: ${error.message}\n`);
+    return 64;
+  }
+  if (options === null) {
+    runtime.stdout(help);
+    return 0;
   }
   const render = options.pretty ? renderPretty : renderJson;
   const emit = (verdict: T.ProgressVerdict): void =>

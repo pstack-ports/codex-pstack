@@ -105,6 +105,10 @@ Use this sequence for each later source revision.
 
 Retain the plugin's `SessionStart` hook and the adapter's checkpoint instructions across imports. The hook reads the installed skill, adapter and playbook on each compaction. Keep private task text in the per-thread file under `${TMPDIR:-/tmp}/pstack-<uid>/`, outside the hook's developer context. The installation workflow runs the recovery tests against the installed plugin.
 
+### Read-only pull request watcher
+
+Keep `watch-pr` free of runtime package installs when syncing from upstream. The Codex port uses Bun's built-in `node:util` argument parser. The upstream bootstrap runs `bun install` inside the plugin, where the generated `node_modules/.bin/tsc` symlink prevents Codex from running hooks. Install development dependencies only in a checkout. CI runs the installed watcher's help command and checks the plugin tree before testing compaction.
+
 ### Worktree audit path handling
 
 `.agents/skills/poteto-mode/scripts/worktree-audit.sh` carries a local fix over the pinned source. It reads `git worktree list --porcelain -z` and passes complete paths to Git, so a worktree directory containing spaces is handled as one path. Keep this patch until the source script has the same behavior. When that happens, take the source version, remove the local patch, and delete this exception.
